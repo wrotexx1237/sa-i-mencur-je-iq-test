@@ -1,0 +1,31 @@
+workflows:
+  ios-capacitor-workflow:
+    name: iOS Capacitor Build
+    environment:
+      vars:
+        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+      node: latest
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm ci
+          npm run build
+          npx cap sync ios
+          cd ios/App && pod install && cd ../..
+      - name: Build iOS release
+        script: |
+          xcodebuild \
+            -workspace "$XCODE_WORKSPACE" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            archive CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/ipa/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/ipa/Payload/
+          cd build/ipa && zip -r Sa-i-Mencur-Je.ipa Payload && cd ../..
+    artifacts:
+      - build/ipa/Sa-i-Mencur-Je.ipa
